@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BINANCE BOT // v0.2.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- SCANLINE OVERLAY -->
+<div class="scanlines" aria-hidden="true"></div>
+
+<!-- TOP HEADER BAR -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo-block">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">BINANCE<span class="logo-accent">BOT</span></span>
+      <span class="logo-ver">v0.2.1</span>
+    </div>
+    <div class="mode-pill" id="mode-pill">
+      <span class="mode-dot"></span>
+      <span id="mode-label">PAPER</span>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <div class="ticker-strip" id="ticker-strip">
+      <span class="ticker-item" id="tick-btc">BTC ── $──────</span>
+      <span class="ticker-sep">│</span>
+      <span class="ticker-item" id="tick-regime">REGIME ── ──────</span>
+      <span class="ticker-sep">│</span>
+      <span class="ticker-item" id="tick-btcd">BTC.D ── ──%</span>
+      <span class="ticker-sep">│</span>
+      <span class="ticker-item" id="tick-positions">POSITIONS ── 0/8</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="conn-cluster">
+      <div class="conn-item" id="conn-api">
+        <span class="conn-led" id="led-api"></span>
+        <span class="conn-name">API</span>
+      </div>
+      <div class="conn-item" id="conn-ws">
+        <span class="conn-led" id="led-ws"></span>
+        <span class="conn-name">WS</span>
+      </div>
+      <div class="conn-item" id="conn-db">
+        <span class="conn-led" id="led-db"></span>
+        <span class="conn-name">DB</span>
+      </div>
+      <div class="conn-item" id="conn-sse">
+        <span class="conn-led" id="led-sse"></span>
+        <span class="conn-name">SSE</span>
+      </div>
+    </div>
+    <time class="utc-clock" id="utc-clock">──:──:── UTC</time>
+    <div class="bot-controls">
+      <button class="ctrl-btn ctrl-start" id="btn-start" onclick="botAction('start')">
+        <span class="ctrl-icon">▶</span> START
+      </button>
+      <button class="ctrl-btn ctrl-stop hidden" id="btn-stop" onclick="botAction('stop')">
+        <span class="ctrl-icon">■</span> STOP
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- TOAST AREA -->
+<div id="toast-area" aria-live="polite"></div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- LEFT COLUMN: Portfolio + Health -->
+  <aside class="col-left">
+
+    <!-- Portfolio Stats -->
+    <section class="panel" id="panel-portfolio">
+      <div class="panel-head">
+        <span class="panel-title">PORTFOLIO</span>
+        <span class="panel-badge" id="pf-mode-badge">PAPER $10k</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-block">
+          <div class="stat-label">TOTAL BALANCE</div>
+          <div class="stat-value" id="stat-balance">$10,000.00</div>
+          <div class="stat-delta pos" id="stat-balance-pnl">+0.00%</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">DEPLOYED</div>
+          <div class="stat-value" id="stat-deployed">$0.00</div>
+          <div class="stat-delta" id="stat-deployed-pct">0.0% of portfolio</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">CASH RESERVE</div>
+          <div class="stat-value" id="stat-cash">$10,000.00</div>
+          <div class="stat-delta" id="stat-cash-pct">100% liquid</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">TODAY P&L</div>
+          <div class="stat-value pos" id="stat-pnl">+$0.00</div>
+          <div class="stat-delta" id="stat-pnl-pct">+0.00%</div>
+        </div>
+      </div>
+
+      <!-- Deploy bar -->
+      <div class="deploy-bar-wrap">
+        <div class="deploy-bar-label">
+          <span>Deployed</span>
+          <span id="deploy-pct-label">0%</span>
+          <span class="deploy-bar-max">/ 80% max</span>
+        </div>
+        <div class="deploy-track">
+          <div class="deploy-fill" id="deploy-fill" style="width:0%"></div>
+          <div class="deploy-limit"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Market Regime -->
+    <section class="panel" id="panel-regime">
+      <div class="panel-head">
+        <span class="panel-title">MARKET REGIME</span>
+        <button class="mini-btn" onclick="refreshRegime()">↻ REFRESH</button>
+      </div>
+      <div class="regime-display">
+        <div class="regime-badge-big" id="regime-big">──────</div>
+        <div class="regime-meta">
+          <div class="regime-row">
+            <span class="regime-key">BTC.D</span>
+            <span class="regime-val" id="reg-btcd">──.─%</span>
+          </div>
+          <div class="regime-row">
+            <span class="regime-key">BTC 7d</span>
+            <span class="regime-val" id="reg-btc7d">──.─%</span>
+          </div>
+          <div class="regime-row">
+            <span class="regime-key">SIZE ×</span>
+            <span class="regime-val" id="reg-mult">──</span>
+          </div>
+          <div class="regime-row">
+            <span class="regime-key">TRADING</span>
+            <span class="regime-val" id="reg-allowed">──</span>
+          </div>
+        </div>
+      </div>
+      <div class="regime-note" id="regime-note">Waiting for scanner...</div>
+    </section>
+
+    <!-- Health -->
+    <section class="panel" id="panel-health">
+      <div class="panel-head">
+        <span class="panel-title">SYSTEM HEALTH</span>
+        <button class="mini-btn" onclick="refreshHealth()">↻</button>
+      </div>
+      <div class="health-list">
+        <div class="health-row">
+          <span class="health-name">Exchange API</span>
+          <span class="health-pill" id="hp-api">──────</span>
+        </div>
+        <div class="health-row">
+          <span class="health-name">WebSocket</span>
+          <span class="health-pill" id="hp-ws">──────</span>
+        </div>
+        <div class="health-row">
+          <span class="health-name">Database</span>
+          <span class="health-pill" id="hp-db">──────</span>
+        </div>
+        <div class="health-row">
+          <span class="health-name">Disk Space</span>
+          <span class="health-pill" id="hp-disk">──────</span>
+        </div>
+      </div>
+      <div class="health-overall">
+        <span>Overall</span>
+        <span class="health-pill" id="hp-overall">──────</span>
+      </div>
+
+      <!-- Circuit Breaker -->
+      <div class="circuit-row" id="circuit-row">
+        <span class="circuit-label">⚡ Circuit Breaker</span>
+        <span class="circuit-status safe" id="circuit-status">SAFE</span>
+      </div>
+    </section>
+
+    <!-- Scanner Controls -->
+    <section class="panel" id="panel-scanner-ctrl">
+      <div class="panel-head">
+        <span class="panel-title">SCANNER</span>
+        <span class="scanner-interval">every 4h</span>
+      </div>
+      <div class="scanner-meta">
+        <div class="scanner-row">
+          <span>Last Run</span><span id="sc-last">──</span>
+        </div>
+        <div class="scanner-row">
+          <span>Scanned</span><span id="sc-count">── coins</span>
+        </div>
+        <div class="scanner-row">
+          <span>Selected</span><span id="sc-selected">── top coins</span>
+        </div>
+      </div>
+      <button class="scan-btn" id="btn-scan" onclick="triggerScan()">
+        <span id="scan-btn-label">⬡ RUN SCAN NOW</span>
+      </button>
+    </section>
+
+  </aside>
+
+  <!-- CENTER: Main data panels -->
+  <main class="col-main">
+
+    <!-- WATCHLIST TABLE -->
+    <section class="panel panel-wide" id="panel-watchlist">
+      <div class="panel-head">
+        <span class="panel-title">WATCHLIST
+          <span class="count-badge" id="wl-count">0</span>
+        </span>
+        <div class="panel-head-right">
+          <span class="last-update" id="wl-update">──</span>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="watchlist-table">
+          <thead>
+            <tr>
+              <th class="th-rank">#</th>
+              <th>SYMBOL</th>
+              <th>SECTOR</th>
+              <th>SCORE</th>
+              <th>PRICE</th>
+              <th>24H%</th>
+              <th>7D%</th>
+              <th>VOL SURGE</th>
+              <th>RS vs BTC</th>
+              <th>SIGNAL</th>
+            </tr>
+          </thead>
+          <tbody id="watchlist-body">
+            <tr class="empty-row">
+              <td colspan="10">
+                <div class="empty-state">
+                  <span class="empty-icon">⬡</span>
+                  <span>Waiting for first scan...</span>
+                  <span class="empty-sub">Click "RUN SCAN NOW" to populate watchlist</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- OPEN POSITIONS -->
+    <section class="panel panel-wide" id="panel-positions">
+      <div class="panel-head">
+        <span class="panel-title">OPEN POSITIONS
+          <span class="count-badge" id="pos-count">0</span>
+        </span>
+        <span class="last-update" id="pos-update">──</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table" id="positions-table">
+          <thead>
+            <tr>
+              <th>SYMBOL</th>
+              <th>STRATEGY</th>
+              <th>ENTRY</th>
+              <th>CURRENT</th>
+              <th>SIZE</th>
+              <th>PNL</th>
+              <th>TRAILING SL</th>
+              <th>PARTIAL TP</th>
+              <th>AGE</th>
+            </tr>
+          </thead>
+          <tbody id="positions-body">
+            <tr class="empty-row">
+              <td colspan="9">
+                <div class="empty-state">
+                  <span class="empty-icon">◈</span>
+                  <span>No open positions</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PNL CHART + TRADE HISTORY -->
+    <div class="bottom-split">
+
+      <!-- PnL Mini Chart -->
+      <section class="panel panel-chart" id="panel-chart">
+        <div class="panel-head">
+          <span class="panel-title">CUMULATIVE P&L</span>
+          <div class="chart-legend">
+            <span class="legend-dot pos"></span><span>Profit</span>
+            <span class="legend-dot neg" style="margin-left:12px"></span><span>Loss</span>
+          </div>
+        </div>
+        <div class="chart-area">
+          <canvas id="pnl-chart" width="100%" height="160"></canvas>
+          <div class="chart-empty" id="chart-empty">
+            <span>No trade history yet</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Trade History -->
+      <section class="panel panel-history" id="panel-history">
+        <div class="panel-head">
+          <span class="panel-title">TRADE HISTORY</span>
+          <span class="last-update" id="hist-count">0 trades</span>
+        </div>
+        <div class="table-scroll table-scroll-short">
+          <table class="data-table" id="history-table">
+            <thead>
+              <tr>
+                <th>SYMBOL</th>
+                <th>SIDE</th>
+                <th>ENTRY</th>
+                <th>EXIT</th>
+                <th>PNL</th>
+                <th>EXIT REASON</th>
+                <th>DATE</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr class="empty-row">
+                <td colspan="7">
+                  <div class="empty-state">
+                    <span>No closed trades yet</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- RIGHT COLUMN: Execution Log -->
+  <aside class="col-right">
+
+    <!-- Signal Feed -->
+    <section class="panel" id="panel-signals">
+      <div class="panel-head">
+        <span class="panel-title">SIGNAL FEED</span>
+        <button class="mini-btn" onclick="clearFeed()">CLEAR</button>
+      </div>
+      <div class="feed" id="signal-feed">
+        <div class="feed-item feed-system">
+          <span class="feed-time" id="init-time">──:──</span>
+          <span class="feed-msg">System initialized</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Config Summary -->
+    <section class="panel" id="panel-config">
+      <div class="panel-head">
+        <span class="panel-title">CONFIG</span>
+      </div>
+      <div class="config-grid" id="config-grid">
+        <div class="cfg-row"><span>Strategy</span><span id="cfg-strategy">──</span></div>
+        <div class="cfg-row"><span>Max pos %</span><span id="cfg-maxpos">──</span></div>
+        <div class="cfg-row"><span>Trailing SL</span><span id="cfg-tsl">──</span></div>
+        <div class="cfg-row"><span>Partial TP</span><span id="cfg-ptp">──</span></div>
+        <div class="cfg-row"><span>Hard Stop</span><span id="cfg-hs">──</span></div>
+        <div class="cfg-row"><span>Time Exit</span><span id="cfg-time">──</span></div>
+        <div class="cfg-row"><span>Watchlist</span><span id="cfg-wl">──</span></div>
+        <div class="cfg-row"><span>BTC.D R-Off</span><span id="cfg-btcd">──</span></div>
+      </div>
+    </section>
+
+    <!-- Feature Flags -->
+    <section class="panel" id="panel-flags">
+      <div class="panel-head"><span class="panel-title">FEATURES</span></div>
+      <div class="flags-list" id="flags-list">
+        <div class="flag-row"><span>Exchange</span><span class="flag-off" id="flag-exchange">OFF</span></div>
+        <div class="flag-row"><span>Telegram</span><span class="flag-off" id="flag-telegram">OFF</span></div>
+        <div class="flag-row"><span>LunarCrush</span><span class="flag-off" id="flag-lunar">OFF</span></div>
+        <div class="flag-row"><span>CoinGecko Pro</span><span class="flag-off" id="flag-cg">OFF</span></div>
+      </div>
+    </section>
+
+  </aside>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

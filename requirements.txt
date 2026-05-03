@@ -1,0 +1,39 @@
+# === Core Exchange ===
+ccxt>=4.4.0
+
+# === Backend ===
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# === Indicators ===
+pandas-ta>=0.3.14b0
+
+# === Data ===
+pandas>=2.2.0
+numpy>=1.26.0
+
+# === Market Data ===
+pycoingecko>=3.1.0
+
+# === Database ===
+sqlalchemy>=2.0.0
+
+# === Cache ===
+diskcache>=5.6.0
+
+# === Config ===
+python-dotenv>=1.0.0
+
+# === Scheduler ===
+apscheduler>=3.10.0
+
+# === Notifications ===
+apprise>=1.8.0
+
+# === Networking ===
+websockets>=12.0
+aiohttp>=3.9.0
+httpx>=0.27.0
+
+# === Utils ===
+python-dateutil>=2.9.0

@@ -1,0 +1,52 @@
+# === API Keys & Secrets (KHÔNG BAO GIỜ commit) ===
+.env
+*.env
+.env.local
+.env.production
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.Python
+
+# === Virtual Environment ===
+venv/
+.venv/
+env/
+ENV/
+
+# === Database & Data ===
+data/binance_bot.db
+data/binance_bot.db-shm
+data/binance_bot.db-wal
+data/scanner_cache/
+data/logs/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# === Testing & Coverage ===
+.pytest_cache/
+.coverage
+htmlcov/
+*.xml
+
+# === Jupyter ===
+.ipynb_checkpoints/
+*.ipynb
+
+# === Logs ===
+*.log
+logs/
